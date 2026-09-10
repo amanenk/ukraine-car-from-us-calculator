@@ -211,6 +211,12 @@
         background: #f3f4f6;
         color: #6b7280;
       }
+      /* Оцінка — між зміряним і невідомим: цифра є, але вона з фото, а не з
+         рахунку СТО. Той самий колір, що `.prov.estimated` на decision.html. */
+      .pill.est {
+        background: #e0f2fe;
+        color: #075985;
+      }
       .toolbar {
         display: flex;
         gap: 8px;
@@ -571,14 +577,58 @@
         );
       }
 
+      // …але «відомий» і «зміряний» — не одне й те саме. `vision` — кошторис,
+      // складений із ФОТО лота за довідником цін: жодне з цих авто ми не
+      // ремонтували. Медіани, побудовані на таких рядках, є оцінкою, і сторінка
+      // мусить це казати — інакше вона видає оцінку за вимір рівно так само,
+      // як це робив шар рішення до 2026-09-01.
+      function repairEstimated(r) {
+        return repairKnown(r) && r.ua_repair_source === "vision";
+      }
+
+      /** Підпис під цифру ремонту: хто її склав, коли і по скількох фото. */
+      function repairNote(r) {
+        if (!repairKnown(r)) return "";
+        if (r.ua_repair_source !== "vision") return "введено руками";
+        return (
+          "кошторис із фото за lib/ua-repair-rates.json — оцінка, не рахунок СТО" +
+          (r.damage_model ? "; модель: " + r.damage_model : "") +
+          (r.damage_photo_count ? "; фото: " + r.damage_photo_count : "") +
+          (r.damage_ts ? "; " + dt(r.damage_ts) : "")
+        );
+      }
+
       function renderSummary() {
         var withRepair = ROWS.filter(repairKnown);
+        var estimated = ROWS.filter(repairEstimated);
         var priced = ROWS.filter(function (r) {
           return r.landed_cost !== null && r.ria_price_usd !== null;
         });
+        // Досить одного кошторису з фото, щоб медіана чистої й маржі перестала
+        // бути виміром: обидві рахуються по тих самих рядках. Позначка ≈ —
+        // на самих цифрах, а не збоку, бо саме цифру звідси й перепишуть.
+        var estNote = estimated.length
+          ? "Спирається на кошториси з фото (" +
+            estimated.length +
+            " з " +
+            withRepair.length +
+            " рядків із ремонтом): оцінка за довідником цін, не рахунки СТО."
+          : "";
+        var approx = estimated.length ? "≈ " : "";
         var cards = [
           ["Спостережень", ROWS.length],
-          ["З ремонтом (у медіанах)", withRepair.length],
+          [
+            "З ремонтом (у медіанах)",
+            // Позначка ≈ на самому числі, а деталі в підказці: картка вузька,
+            // і «10 (10 ≈ з фото)» переносилось на два рядки.
+            withRepair.length +
+              (estimated.length === 0
+                ? ""
+                : estimated.length === withRepair.length
+                  ? " ≈"
+                  : " (≈" + estimated.length + ")"),
+            estNote,
+          ],
           [
             "Медіана валової",
             priced.length
@@ -594,7 +644,8 @@
           [
             "Медіана чистої",
             withRepair.length
-              ? fmt(
+              ? approx +
+                fmt(
                   median(
                     withRepair.map(function (r) {
                       return r.net_profit;
@@ -602,11 +653,13 @@
                   ),
                 )
               : "—",
+            estNote,
           ],
           [
             "Медіана маржі",
             withRepair.length
-              ? pct(
+              ? approx +
+                pct(
                   median(
                     withRepair.map(function (r) {
                       return r.margin_pct;
@@ -614,6 +667,7 @@
                   ),
                 )
               : "—",
+            estNote,
           ],
           [
             "Медіана днів до ринку",
@@ -633,7 +687,9 @@
         $("summary").innerHTML = cards
           .map(function (c) {
             return (
-              '<div class="stat"><div class="k">' +
+              '<div class="stat"' +
+              (c[2] ? ' title="' + esc(c[2]) + '"' : "") +
+              '><div class="k">' +
               esc(c[0]) +
               '</div><div class="v">' +
               esc(c[1]) +
@@ -757,7 +813,12 @@
           html +=
             '<td class="num">' +
             (known
-              ? fmt(r.ua_repair_cost)
+              ? fmt(r.ua_repair_cost) +
+                (repairEstimated(r)
+                  ? ' <span class="pill est" title="' +
+                    esc(repairNote(r)) +
+                    '">≈</span>'
+                  : "")
               : '<span class="pill none" title="без нього чиста = валова">⚠ нема</span>') +
             "</td>";
           html +=
