@@ -559,8 +559,16 @@
           });
       }
 
+      // «Відомий» = введений руками АБО порахований із фото (vision).
+      // До 2026-09-01 тут стояв лише `manual`, тож кошториси з фото не
+      // потрапляли ні в медіани, ні в колонку — сторінка показувала «без
+      // ремонту» на рядках, де ремонт уже був.
       function repairKnown(r) {
-        return r.ua_repair_source === "manual" && r.ua_repair_cost > 0;
+        return (
+          r.ua_repair_source &&
+          r.ua_repair_source !== "none" &&
+          r.ua_repair_cost > 0
+        );
       }
 
       function renderSummary() {

@@ -66,6 +66,53 @@ describe("Підготовка фото лота", () => {
   });
 });
 
+describe("Рядок перепродажу як лот", () => {
+  const resale = {
+    id: 8,
+    vin: "WP1AG2A56RLB39579",
+    auction: "iaai",
+    lot_number: "43960054",
+    year: 2024,
+    make: "PORSCHE",
+    model: "MACAN",
+    condition: "Run & Drive Verified",
+    keys_present: "YES",
+    documents: "NY SM",
+    us_repair_cost: 51336,
+    acv: 77482,
+    // saleshistory віддає масив URL, а не об'єктів, як аукціони.
+    images_json: JSON.stringify([
+      "https://saleshistory.org/uploads/i43960054/a-1.jpg",
+      "https://saleshistory.org/uploads/i43960054/a-2.jpg",
+    ]),
+  };
+
+  test("фото-рядки читаються так само, як фото-об'єкти", () => {
+    // На рядку `img.hd` дає undefined, тож без цієї гілки перепродаж
+    // виглядав би як лот без жодного знімка — мовчки.
+    const t = vision.photoTargets(vision.resaleAsLot(resale));
+    expect(t).toHaveLength(2);
+    expect(t[0].url).toContain("a-1.jpg");
+    expect(t[0].caption).toBe("");
+  });
+
+  test("колонки resales доїжджають у промпт під своїми іменами", () => {
+    // `us_repair_cost` → «кошторис страховика США», `condition` → «заводиться
+    // і їде». Без мапінгу половина фактів мовчки не потрапила б у промпт:
+    // lotFacts викидає порожні рядки.
+    const facts = vision.lotFacts(vision.resaleAsLot(resale));
+    expect(facts).toContain("Кошторис страховика США, $: 51336");
+    expect(facts).toContain("Заводиться і їде: Run & Drive Verified");
+    expect(facts).toContain("Тип документа: NY SM");
+  });
+
+  test("фото перепродажу лягають в окрему теку", () => {
+    // Той самий лот може бути і в `lots`, і в `resales` — це два різні
+    // спостереження, і зливати їхні знімки в одну теку не можна.
+    expect(vision.resaleAsLot(resale).__dir).toBe("resale-WP1AG2A56RLB39579");
+  });
+});
+
 describe("Факти лота для промпту", () => {
   test("порожні поля не потрапляють у промпт", () => {
     const text = vision.lotFacts({
@@ -122,7 +169,30 @@ describe("Арифметика кошторису", () => {
   test("кошторис без позицій дає нуль, а не NaN", () => {
     const out = vision.reconcile({ items: [], contingencyUsd: 0, totalUsd: 0 });
     expect(out.totalUsd).toBe(0);
-    expect(out.drift).toBe(0);
+    // Нуль у поданому підсумку не відрізнити від «підсумку не було», тож
+    // розбіжність тут `null`, а не 0. Головне, що не NaN — заради цього
+    // перевірка й існує.
+    expect(out.drift).toBeNull();
+  });
+
+  test("порожній підсумок — це не розбіжність", () => {
+    // Кошторис, складений поза моделлю (`--import`), підсумки часто лишає
+    // нулями. `drift: -16401` читався б як «сума не сходиться з рядками»,
+    // хоча сходитись не було з чим.
+    const out = vision.reconcile({
+      items: [
+        {
+          partCostUsd: 100,
+          labourCostUsd: 50,
+          paintCostUsd: 0,
+          totalUsd: 150,
+        },
+      ],
+      contingencyUsd: 15,
+      totalUsd: 0,
+    });
+    expect(out.totalUsd).toBe(165);
+    expect(out.drift).toBeNull();
   });
 });
 
