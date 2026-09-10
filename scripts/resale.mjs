@@ -294,6 +294,19 @@ async function cmdRecompute() {
       continue;
     }
     if (!history || !history.soldPrice) continue;
+    // Фото «схожих лотів» із saleshistory потрапляли в `images_json` разом зі
+    // своїми (по 4 чужі авто на рядок, знайдено 2026-09-01). Сторінку лота
+    // перечитати вже не можна — більшість мертві, — але правило фільтра суто
+    // локальне, тож чистка теж робиться зі збереженого, як і landed.
+    const rawImages = Array.isArray(history.images) ? history.images : [];
+    const ownImages = vinHistory.ownImages(rawImages, row.vin);
+    const droppedImages = rawImages.length - ownImages.length;
+    if (droppedImages > 0) {
+      history.images = ownImages;
+      note(
+        `рядок ${row.id} (${row.vin}): прибрано ${droppedImages} чужих фото з ${rawImages.length}`,
+      );
+    }
     const landed = await landedLib.computeLanded(history, history.soldPrice, {
       vehicleType: row.vehicle_type,
       destinationPort: row.destination_port,
@@ -306,6 +319,8 @@ async function cmdRecompute() {
       vin: row.vin,
     });
     const merged = resaleLib.mergeResale(row, {
+      images_json: droppedImages > 0 ? JSON.stringify(ownImages) : undefined,
+      history_json: droppedImages > 0 ? JSON.stringify(history) : undefined,
       landed_cost: patch.landed_cost,
       landed_breakdown_json: patch.landed_breakdown_json,
       matched_location: patch.matched_location,
@@ -350,7 +365,11 @@ function cmdList() {
       r.landed_cost === null ? "—" : r.landed_cost,
       r.ria_price_usd === null ? "—" : r.ria_price_usd,
       r.gross_profit === null ? "—" : r.gross_profit,
-      r.ua_repair_source === "manual" ? r.ua_repair_cost : "—",
+      // Будь-яке відоме джерело, не лише «manual»: кошторис із фото
+      // (`vision`) — така сама заповнена клітинка.
+      r.ua_repair_source && r.ua_repair_source !== "none"
+        ? r.ua_repair_cost
+        : "—",
       r.net_profit === null ? "—" : r.net_profit,
       r.margin_pct === null ? "—" : (r.margin_pct * 100).toFixed(1) + "%",
       r.days_to_market === null ? "—" : r.days_to_market,

@@ -69,12 +69,29 @@ describe("детальна сторінка", () => {
     expect(vh.parseSearchResults(searchHtml)[0].auctionBadge).toBe("iaai");
   });
 
-  it("збирає всі фото без дублів", () => {
-    expect(d.images).toHaveLength(16);
-    expect(new Set(d.images).size).toBe(16);
-    d.images.forEach((u) =>
-      expect(u).toMatch(/^https:\/\/saleshistory\.org\//),
+  it("бере фото лише цього авто, без стрічки «схожих»", () => {
+    // Сторінка показує ще й чужі лоти, і їхні знімки лежать на тому самому
+    // CDN. До 2026-09-01 сюди потрапляли всі 16 URL — тобто 4 чужі машини
+    // на кожен лот, і кошторис із фото рахувався б за чужими пошкодженнями.
+    // Ознака свого знімка — VIN у назві файлу.
+    expect(d.images).toHaveLength(12);
+    expect(new Set(d.images).size).toBe(12);
+    expect(d.foreignImages).toBe(4);
+    d.images.forEach((u) => {
+      expect(u).toMatch(/^https:\/\/saleshistory\.org\//);
+      expect(u).toContain(VIN.toLowerCase());
+    });
+  });
+
+  it("без VIN у назвах бере найчисленнішу теку", () => {
+    // Запасне правило: якщо саме́ ім'я файлу колись перестане містити VIN,
+    // лот усе одно відрізняється від «схожих» тим, що його знімків багато,
+    // а чужих — по одному.
+    const mine = [1, 2, 3, 4].map(
+      (i) => "https://saleshistory.org/uploads/c111/photo-" + i + ".jpg",
     );
+    const others = ["https://saleshistory.org/uploads/c222/photo-1.jpg"];
+    expect(vh.ownImages(mine.concat(others), "")).toEqual(mine);
   });
 });
 
