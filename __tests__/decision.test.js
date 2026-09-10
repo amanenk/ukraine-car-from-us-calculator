@@ -352,6 +352,46 @@ describe("докази з таблиці resales", () => {
     },
   );
 
+  maybe("ремонт із фото — оцінка, а не вимір", () => {
+    // Кошторис складений із ФОТО за довідником цін: рахували на своїх
+    // рядках, але жодного з цих авто не ремонтували. Видавати таке за
+    // `measured` поруч із landed і мультиплікатором не можна.
+    if (!summary.uaRepair.n) return;
+    expect(summary.uaRepair.basis).toBe("estimated");
+    expect(summary.uaRepairShare.basis).toBe("estimated");
+    expect(summary.uaRepairCoverage.basis).toBe("estimated");
+    expect(summary.uaRepairCoverage.n).toBe(summary.n);
+  });
+
+  maybe("ремонт береться з набору, а не з «12 % від landed»", () => {
+    const flip = evidence.flipOption(summary);
+    if (summary.uaRepairShare.n >= 3) {
+      // Центр — медіанна ЧАСТКА від landed (у кожного лота свій landed),
+      // а діапазон у чутливості — розкид самих кошторисів, а не колишнє
+      // «від половини до подвійного».
+      expect(flip.uaRepairCost).toBe(
+        Math.round(flip.landed * summary.uaRepairShare.median),
+      );
+      expect(flip.uncertain.uaRepairCost.p10).toBeCloseTo(
+        flip.landed * summary.uaRepairShare.p10,
+        6,
+      );
+      expect(flip.uncertain.uaRepairCost.p90).toBeCloseTo(
+        flip.landed * summary.uaRepairShare.p90,
+        6,
+      );
+      expect(flip.provenance.uaRepairCost.basis).toBe("estimated");
+    } else {
+      expect(flip.uaRepairCost).toBe(Math.round(flip.landed * 0.12));
+    }
+  });
+
+  maybe("ремонт, заданий лотом, перебиває набір", () => {
+    // Конкретний лот дає свою цифру; набір при цьому не має її переписувати.
+    const flip = evidence.flipOption(summary, { uaRepairCost: 3650 });
+    expect(flip.uaRepairCost).toBe(3650);
+  });
+
   maybe("знижка на торг завжди лишається здогадом", () => {
     // Реальної ціни продажу в Україні ми не бачимо ніколи — тож це поле не
     // може стати «зміряним» саме собою, скільки б рядків не набралось.

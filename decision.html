@@ -144,6 +144,12 @@
         background: #dcfce7;
         color: #166534;
       }
+      /* Оцінка — між зміряним і здогадом: рахувалась на наших рядках, але самі
+         рядки це кошторис із фото, а не рахунок СТО. */
+      .prov.estimated {
+        background: #e0f2fe;
+        color: #075985;
+      }
       .prov.quoted {
         background: #dbeafe;
         color: #1e40af;
@@ -338,6 +344,7 @@
       function provBadge(basis) {
         var label = {
           measured: "зміряно",
+          estimated: "оцінка",
           quoted: "цитата",
           assumed: "здогад",
           none: "немає",
@@ -776,7 +783,18 @@
               e.uaRepairCoverage.note ||
               "рядків з ремонтом: " + e.uaRepairCoverage.n,
           },
-          "12 % від landed (здогад)",
+          // Поки ремонту не було в жодному рядку, тут стояв зашитий «здогад
+          // 12 %». Тепер цифра приходить із набору — і показувати треба її,
+          // інакше сторінка розповідає про давно замінене припущення.
+          e.uaRepair && e.uaRepair.n
+            ? "медіана $" +
+                Math.round(e.uaRepair.median).toLocaleString("en-US") +
+                " (" +
+                (e.uaRepairShare.median * 100).toFixed(1) +
+                " % від landed, n=" +
+                e.uaRepair.n +
+                ")"
+            : "12 % від landed (здогад)",
         );
         if (STATE.rates) {
           row(

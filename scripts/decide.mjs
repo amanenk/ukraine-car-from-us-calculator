@@ -86,15 +86,20 @@ const summary = decisionEvidence.summarize(db);
 // ── --evidence: що саме зміряно ────────────────────────────────────
 if (flag("evidence")) {
   console.log(`Спостережень у resales, придатних до виміру: ${summary.n}\n`);
+  // `estimated` показуємо так само, як `measured`, але з позначкою: цифра
+  // порахована на наших рядках, тільки самі рядки — кошторис із фото.
   const show = (s) =>
-    s.basis === "measured"
-      ? `медіана ${s.median.toFixed(2)}  (P10 ${s.p10.toFixed(2)} … P90 ${s.p90.toFixed(2)}, n=${s.n})`
+    s.n
+      ? `медіана ${s.median.toFixed(2)}  (P10 ${s.p10.toFixed(2)} … P90 ${s.p90.toFixed(2)}, n=${s.n})` +
+        (s.basis === "estimated" ? "  [оцінка з фото]" : "")
       : `— (n=${s.n})`;
   console.log("  ціна в Україні ÷ landed :", show(summary.exitMultiple));
   console.log("  днів до оголошення      :", show(summary.daysToListing));
   console.log("  днів у продажу          :", show(summary.daysOnMarket));
   console.log("  landed, $               :", show(summary.landed));
   console.log("  валова за угоду         :", show(summary.grossRoi));
+  console.log("  ремонт в Україні, $     :", show(summary.uaRepair));
+  console.log("  ремонт ÷ landed         :", show(summary.uaRepairShare));
   console.log(
     `\n  знято з продажу без дати продажу: ${summary.daysOnMarket.withdrawnWithoutSale}`,
   );
@@ -272,9 +277,11 @@ if (flag("sensitivity")) {
     "\n  Зверху те, що вирішує, а не те, що найлегше налаштувати.\n" +
       "  Рядки на різній основі в лоб не порівнюються: «заявлений діапазон» —\n" +
       "  це реальна невизначеність поля, «±25 %» — просто збурення. Поле, чиє\n" +
-      "  САМЕ ІСНУВАННЯ припущене (ремонт: 0 з 10 рядків), при ±25 % виглядає\n" +
-      "  дрібним, хоча вирішує все — саме на цьому тут одного разу ледь не\n" +
-      "  побудувався хибний висновок.",
+      "  САМЕ ІСНУВАННЯ припущене, при ±25 % виглядає дрібним, хоча вирішує\n" +
+      "  все — саме на цьому тут одного разу ледь не побудувався хибний\n" +
+      "  висновок. Ремонт відтоді порахований на всіх 10 рядках із фото, тож\n" +
+      "  його діапазон тепер це розкид кошторисів, а не «від половини до\n" +
+      "  подвійного».",
   );
 }
 
