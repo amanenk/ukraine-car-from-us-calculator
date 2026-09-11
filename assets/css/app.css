@@ -1,0 +1,241 @@
+body {
+  overflow-x: hidden;
+  font-family: sans-serif;
+  font-size: 18px;
+
+  /* Сторінка по центру з обмеженою шириною. Було margin-left: 10% — на
+     широкому моніторі рядки «підпис … сума» розтягувались на весь екран,
+     і сума виявлялась за півметра від того, що вона означає. */
+  max-width: 1180px;
+  margin: 0 auto;
+  padding: 0 24px 40px;
+  box-sizing: border-box;
+}
+
+input {
+  color: #000;
+  border: 1px solid #000;
+  width: 100%;
+  box-sizing: border-box;
+  cursor: pointer;
+  height: 30px;
+  padding: 0 8px 0 7px;
+  margin-bottom: 20px;
+  border-radius: 5px;
+  font-size: 18px;
+}
+
+select {
+  color: #000;
+  border: 1px solid #000;
+  width: 100%;
+  box-sizing: border-box;
+  cursor: pointer;
+  height: 30px;
+  padding: 0 45px 0 20px;
+  font-family: Roboto, Arial, sans-serif;
+  font-size: 16px;
+  line-height: 1.33;
+  margin-bottom: 20px;
+  border-radius: 5px;
+  background: url("data:image/svg+xml,%3csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3e%3cpath fill='none' stroke='%23343a40' stroke-linecap='round' stroke-linejoin='round' stroke-width='2' d='m2 5 6 6 6-6'/%3e%3c/svg%3e")
+    no-repeat right 0.75rem center/16px 12px;
+  appearance: none;
+}
+
+.title {
+  margin-bottom: 15px;
+}
+
+.field-row {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-bottom: 20px;
+}
+
+.field-row .title {
+  width: 160px;
+  min-width: 160px;
+  margin-bottom: 0;
+}
+
+.field-row input,
+.field-row select {
+  margin-bottom: 0;
+  flex: 1;
+}
+
+.values-title {
+  width: 300px;
+}
+
+.total {
+  font-weight: bold;
+  font-size: 20px;
+  padding-top: 14px;
+}
+
+.check {
+  position: relative;
+  top: -42px;
+}
+
+input::-webkit-outer-spin-button,
+input::-webkit-inner-spin-button {
+  appearance: none;
+  margin: 0;
+}
+
+.t-input-vis-ph {
+  font-size: 18px;
+  height: 17px;
+  padding-bottom: 10px;
+}
+
+.txtprice {
+  font-weight: 300;
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  grid-auto-rows: 50px;
+}
+
+.price {
+  display: grid;
+  justify-content: end;
+}
+
+/* Рядок посилання на лот — на всю ширину сторінки: URL лота IAAI не влазив
+   у ліву колонку форми, і кінця посилання не було видно. */
+.lot-bar {
+  margin: 24px 0 8px;
+}
+
+.lot-bar input[type="url"] {
+  font-size: 15px;
+}
+
+/* Аналіз угоди: ліворуч ввід, праворуч розрахунок. */
+.analysis-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px 40px;
+  align-items: start;
+}
+
+.analysis-col {
+  min-width: 0;
+}
+
+@media only screen and (width < 900px) {
+  .analysis-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+.t-input-group {
+  margin-bottom: 25px;
+}
+
+.summary-expenses {
+  margin-top: 20px;
+  text-align: left;
+}
+
+.summary-expenses p {
+  font-weight: 700;
+}
+
+@media only screen and (width >= 768px) {
+  .container {
+    width: 100%;
+    justify-content: space-between;
+    align-items: flex-start;
+  }
+
+  .values {
+    margin-top: 39px;
+    margin-right: 10px;
+  }
+}
+
+@media only screen and (width >= 992px) {
+  .container {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 40px;
+    width: 100%;
+    align-items: start;
+  }
+
+  .values {
+    margin-top: 39px;
+    margin-left: 0;
+  }
+}
+
+.valuess {
+  display: flex;
+  gap: 16px;
+  justify-content: space-between;
+  align-items: baseline;
+  padding-bottom: 20px;
+}
+
+.titlet {
+  margin-bottom: 45px;
+  font-weight: bold;
+  font-size: 20px;
+  text-align: center;
+  margin-top: 40px;
+}
+
+/* stylelint-disable no-duplicate-selectors */
+.price {
+  display: flex;
+  gap: 4px;
+  justify-content: flex-end;
+  align-items: baseline;
+  min-width: 100px;
+  white-space: nowrap;
+}
+
+/* ── Спільне навігаційне меню ─────────────────────────────────── */
+.app-nav {
+  position: fixed;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: 44px;
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  padding: 0 16px;
+  background: #1f2937;
+  z-index: 10000;
+  font-family: Roboto, system-ui, sans-serif;
+  box-shadow: 0 1px 4px rgb(0 0 0 / 20%);
+}
+
+.app-nav a {
+  color: #cbd5e1;
+  text-decoration: none;
+  padding: 6px 14px;
+  border-radius: 6px;
+  font-size: 14px;
+  font-weight: 500;
+}
+
+.app-nav a:hover {
+  background: #374151;
+  color: #fff;
+}
+
+.app-nav a.active {
+  background: #2563eb;
+  color: #fff;
+}
+
+.app-nav-spacer {
+  height: 44px;
+}

@@ -1,0 +1,43 @@
+window.feesMethodNames = [
+  "auctionFee",
+  "commissionBank",
+  "anzFee",
+  "strahovka",
+  "mreo",
+  "pensionFeeRate",
+  "shippingAllowedPorts",
+  "currentDestination",
+  "currentCoast",
+  "baseOceanFreight",
+  "oceanFreightFee",
+  "inlandUsFee",
+  "oversizeFee",
+  "toUkraineFee",
+  "shippingBreakdown",
+  "totalShippingFee",
+  "isElectricEngine",
+  "ageCoefficient",
+  "customsBase",
+  "exciseRatePerLitre",
+  "exciseEur",
+  "exciseFormula",
+  "exciseUsd",
+  "importDuty",
+  "vatFee",
+  "customsBreakdown",
+  "totalCustomsFee",
+  "cleanValue",
+  "benefit",
+  "maxBid",
+  "maxBidForMarket",
+  "solveMaxBid",
+  "totalForPrice",
+  "recalcMaxBid",
+  "fixedFeesTotal",
+  "total",
+];
+
+window.createFeesMethods = function () {
+  return window.pickMethods(window.feesMethodNames);
+};
+export const createFeesMethods = window.createFeesMethods;
